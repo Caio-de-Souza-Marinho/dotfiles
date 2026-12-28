@@ -28,6 +28,7 @@ return {
 				-- o que você já usa
 				"lua_ls",
 				"clangd",
+				"jdtls",
 			},
 		},
 	},
@@ -51,28 +52,35 @@ return {
 			local lspconfig = require("lspconfig")
 			local caps = require("cmp_nvim_lsp").default_capabilities()
 
-			local function on_attach(_, bufnr)
-				local map = function(lhs, rhs) vim.keymap.set("n", lhs, rhs, { buffer = bufnr }) end
-				map("K", vim.lsp.buf.hover)
-				map("<leader>gd", vim.lsp.buf.definition)
-				map("<leader>gr", vim.lsp.buf.references)
-				map("<leader>gi", vim.lsp.buf.implementation)
-				map("<leader>rn", vim.lsp.buf.rename)
-				map("<leader>ca", vim.lsp.buf.code_action)
-				map("<leader>e", vim.diagnostic.open_float)
-			end
+			-- LspAttach vale para qualquer servidor, inclusive o jdtls,
+			-- que é iniciado fora do lspconfig (ftplugin/java.lua)
+			vim.api.nvim_create_autocmd("LspAttach", {
+				group = vim.api.nvim_create_augroup("lsp_keymaps", { clear = true }),
+				callback = function(args)
+					local client = vim.lsp.get_client_by_id(args.data.client_id)
+					if not client or client.name == "null-ls" then return end
+
+					local map = function(lhs, rhs) vim.keymap.set("n", lhs, rhs, { buffer = args.buf }) end
+					map("K", vim.lsp.buf.hover)
+					map("<leader>gd", vim.lsp.buf.definition)
+					map("<leader>gr", vim.lsp.buf.references)
+					map("<leader>gi", vim.lsp.buf.implementation)
+					map("<leader>rn", vim.lsp.buf.rename)
+					map("<leader>ca", vim.lsp.buf.code_action)
+					map("<leader>e", vim.diagnostic.open_float)
+				end,
+			})
 
 			-- Formatação fica com o prettier (none-ls); o ts_ls não formata,
 			-- senão o <leader>gf pergunta qual cliente usar.
-			local function no_format_attach(client, bufnr)
+			local function no_format_attach(client)
 				client.server_capabilities.documentFormattingProvider = false
 				client.server_capabilities.documentRangeFormattingProvider = false
-				on_attach(client, bufnr)
 			end
 
 			require("mason-lspconfig").setup_handlers({
 				function(server_name) -- padrão
-					lspconfig[server_name].setup({ capabilities = caps, on_attach = on_attach })
+					lspconfig[server_name].setup({ capabilities = caps })
 				end,
 				["ts_ls"] = function()
 					lspconfig.ts_ls.setup({ capabilities = caps, on_attach = no_format_attach })
@@ -80,8 +88,7 @@ return {
 				["eslint"] = function()
 					lspconfig.eslint.setup({
 						capabilities = caps,
-						on_attach = function(client, bufnr)
-							on_attach(client, bufnr)
+						on_attach = function(_, bufnr)
 							-- <leader>ef: aplica todos os fixes do eslint
 							vim.keymap.set("n", "<leader>ef", "<cmd>EslintFixAll<CR>", { buffer = bufnr })
 						end,

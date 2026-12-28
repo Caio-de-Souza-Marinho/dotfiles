@@ -1,5 +1,4 @@
 -- JDTLS (Java LSP) configuration
-vim.cmd("packadd nvim-jdtls")
 local jdtls = require("jdtls")
 
 local home = vim.env.HOME -- Get the home directory
@@ -19,6 +18,21 @@ elseif vim.fn.has("win32") == 1 or vim.fn.has("win64") == 1 then
 else
 	print("OS not found, defaulting to 'linux'")
 	system_os = "linux"
+end
+
+-- JDK vem do JAVA_HOME (o jdtls 1.62+ exige Java 25). O nome do runtime precisa ser um
+-- execution environment válido, ex.: "JavaSE-24"; a versão sai do arquivo "release".
+local java_home = vim.env.JAVA_HOME
+local runtimes
+if java_home and vim.fn.filereadable(java_home .. "/release") == 1 then
+	local release = table.concat(vim.fn.readfile(java_home .. "/release"), "\n")
+	local major = tonumber(release:match('JAVA_VERSION="(%d+)'))
+	if major and major >= 9 then
+		runtimes = { { name = "JavaSE-" .. major, path = java_home } }
+	end
+	if major and major < 25 then
+		vim.notify("jdtls 1.62+ exige Java 25; JAVA_HOME aponta para o " .. major, vim.log.levels.WARN)
+	end
 end
 
 -- Needed for debugging
@@ -43,22 +57,13 @@ local config = {
 	-- See https://github.com/eclipse/eclipse.jdt.ls/wiki/Running-the-JAVA-LS-server-from-the-command-line#initialize-request
 	settings = {
 		java = {
-			-- TODO Replace this with the absolute path to your main java version (JDTLS requires JDK 21 or higher)
-			home = "/home/caio/jdk/jdk-24.0.1",
+			home = java_home,
 			eclipse = {
 				downloadSources = true,
 			},
 			configuration = {
 				updateBuildConfiguration = "interactive",
-				-- TODO Update this by adding any runtimes that you need to support your Java projects and removing any that you don't have installed
-				-- The runtimes' name parameter needs to match a specific Java execution environments.  See https://github.com/eclipse-jdtls/eclipse.jdt.ls/wiki/Running-the-JAVA-LS-server-from-the-command-line#initialize-request
-				-- and search "ExecutionEnvironment".
-				runtimes = {
-					{
-						name = "Java-24.0.1",
-						path = "/home/caio/jdk/jdk-24.0.1",
-					},
-				},
+				runtimes = runtimes,
 			},
 			maven = {
 				downloadSources = true,
