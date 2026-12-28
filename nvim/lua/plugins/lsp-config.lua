@@ -32,13 +32,16 @@ return {
 			},
 		},
 	},
-	-- 3) Ferramentas que não são LSP (Java DAP/test)
+	-- 3) Ferramentas que não são LSP (Java DAP/test e formatadores do none-ls)
 	{
 		"WhoIsSethDaniel/mason-tool-installer.nvim",
 		lazy = false,
 		dependencies = { "williamboman/mason.nvim" },
 		opts = {
-			ensure_installed = { "java-debug-adapter", "java-test" },
+			ensure_installed = {
+				"java-debug-adapter", "java-test",
+				"prettier", "stylua", "clang-format",
+			},
 		},
 	},
 
