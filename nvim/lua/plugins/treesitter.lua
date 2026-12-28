@@ -1,5 +1,6 @@
 return {
 	"nvim-treesitter/nvim-treesitter",
+	branch = "master", -- a main é uma reescrita incompatível com esta config
 	build = ":TSUpdate",
 	config = function()
 		local config = require("nvim-treesitter.configs")
